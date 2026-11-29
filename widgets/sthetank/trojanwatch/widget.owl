@@ -476,7 +476,7 @@ widget "trojanwatch" {
         align: center
         gap: 6
         Text {
-          text: fgIsLive ? "LIVE • ${fgGameLabel}" : (fgIsFinal ? "FINAL • ${fgGameLabel}" : fgGameLabel)
+          text: fgIsFinal ? "FINAL • ${fgGameLabel}" : fgGameLabel
           style: small
           bold: true
           color: fgIsLive ? accentColor : (fgIsFinal ? (fgJenksWon ? secondaryColor : muted) : secondaryColor)
@@ -1241,7 +1241,7 @@ widget "trojanwatch" {
                     align: end
                   }
                 } else if g.state == "in" {
-                  Text { text: "LIVE"; style: small; bold: true; color: accentColor; align: end }
+                  Text { text: "LIVE"; style: small; bold: true; color: red; align: end }
                 } else {
                   Text {
                     text: g.ts != null ? (g.isTimeTba ? "${fmtTime(g.ts, "M/d")} TBD" : fmtTime(g.ts, "M/d h:mma")) : "TBD"
@@ -1386,7 +1386,7 @@ widget "trojanwatch" {
           gap: 10
           fill: width
 
-          Text { text: fgIsLive ? "LIVE GAME" : (fgIsFinal ? "FINAL RESULT" : "NEXT MATCHUP"); style: label; color: muted }
+          Text { text: fgIsLive ? "CURRENT GAME" : (fgIsFinal ? "FINAL RESULT" : "NEXT MATCHUP"); style: label; color: muted }
 
           Box {
             fill: width
@@ -1404,10 +1404,10 @@ widget "trojanwatch" {
                 fill: width
                 align: center
                 Text {
-                  text: fgIsLive ? "● LIVE IN PROGRESS" : (fgIsFinal ? "FINAL SCORE • ${fgGameLabel}" : fgGameLabel)
+                  text: fgIsLive ? "● LIVE" : (fgIsFinal ? "FINAL SCORE • ${fgGameLabel}" : fgGameLabel)
                   style: small
                   bold: true
-                  color: fgIsLive ? accentColor : secondaryColor
+                  color: fgIsLive ? red : secondaryColor
                 }
                 Spacer { weight: 1 }
                 if fgIsFinal {
@@ -2148,7 +2148,7 @@ widget "trojanwatch" {
                     background: gWon ? alpha(winColor, 0.2) : alpha(red, 0.2)
                   }
                 } else if g.state == "in" {
-                  Text { text: "● LIVE"; style: small; bold: true; color: accentColor }
+                  Text { text: "● LIVE"; style: small; bold: true; color: red }
                 } else {
                   Text {
                     text: g.ts != null && !g.isTimeTba ? fmtTime(g.ts, "h:mm a") : "TBD"
