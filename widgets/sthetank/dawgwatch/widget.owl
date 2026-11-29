@@ -222,7 +222,7 @@ widget "dawgwatch" {
   let oddsMlCompact = oddsAwayMl != "" && oddsHomeMl != "" ? "${fgAwayAbbr} ${oddsAwayMl} / ${fgHomeAbbr} ${oddsHomeMl}" : (oddsAwayMl != "" ? "${fgAwayAbbr} ${oddsAwayMl}" : (oddsHomeMl != "" ? "${fgHomeAbbr} ${oddsHomeMl}" : ""))
 
   let oddsSpreadHeadline = oddsDetails != "" ? oddsDetails : (oddsHomeSpread != "" ? "${fgHomeAbbr} ${oddsHomeSpread}" : "")
-  let oddsBadgeText = hasLiveOdds ? "● LIVE" : (fgIsFinal || fgIsLive ? "CLOSE" : "ODDS")
+  let oddsBadgeText = hasLiveOdds ? "LIVE ODDS" : (fgIsFinal || fgIsLive ? "CLOSE" : "ODDS")
 
   let preCloseDetails = preOddsItem.details ?? ""
   let preCloseOu = preOddsItem.overUnder != null ? "O/U ${preOddsItem.overUnder}" : ""
@@ -546,7 +546,7 @@ widget "dawgwatch" {
         align: center
         gap: 6
         Text {
-          text: fgIsLive ? "LIVE GAME" : (fgIsFinal ? (fgVenue != "" ? "FINAL • W${fgWeekNum ?? ''} • ${fgVenue}" : "FINAL • WEEK ${fgWeekNum ?? ''}") : (fgVenue != "" ? "W${fgWeekNum ?? ''} • ${fgVenue}" : "UPCOMING • WEEK ${fgWeekNum ?? ''}"))
+          text: fgIsFinal ? (fgVenue != "" ? "FINAL • W${fgWeekNum ?? ''} • ${fgVenue}" : "FINAL • WEEK ${fgWeekNum ?? ''}") : (fgVenue != "" ? "W${fgWeekNum ?? ''} • ${fgVenue}" : "WEEK ${fgWeekNum ?? ''}")
           style: small
           bold: true
           color: fgIsLive ? accentColor : (fgIsFinal ? (fgUw.winner == true ? secondaryColor : muted) : secondaryColor)
@@ -771,10 +771,10 @@ widget "dawgwatch" {
             }
             Spacer { weight: 1 }
             Text {
-              text: isNarrowTile ? (hasLiveProb ? "● LIVE" : (fgIsFinal ? "PREGAME" : "WIN PROB")) : (hasLiveProb ? "● ESPN LIVE" : (fgIsFinal ? "PREGAME WIN PROB" : "ESPN WIN PROB"))
+              text: isNarrowTile ? (fgIsFinal ? "PREGAME" : "WIN PROB") : (fgIsFinal ? "PREGAME WIN PROB" : "ESPN WIN PROB")
               style: label
               bold: hasLiveProb
-              color: hasLiveProb ? red : muted
+              color: muted
             }
             Spacer { weight: 1 }
             Text {
@@ -1363,7 +1363,7 @@ widget "dawgwatch" {
                   align: end
                 }
               } else if gState == 'in' {
-                Text { text: "LIVE"; style: small; bold: true; color: accentColor; align: end }
+                Text { text: "LIVE"; style: small; bold: true; color: red; align: end }
               } else {
                 Text {
                   text: dt != null ? (gTimeValid ? fmtTime(dt, "M/d h:mma") : "${fmtTime(dt, "M/d", "America/New_York")} TBD") : (gc.status.type.shortDetail ?? 'TBD')
@@ -1501,7 +1501,7 @@ widget "dawgwatch" {
           gap: 10
           fill: width
 
-          Text { text: fgIsLive ? "LIVE GAME" : (fgIsFinal ? "FINAL RESULT" : "NEXT MATCHUP"); style: label; color: muted }
+          Text { text: fgIsLive ? "CURRENT GAME" : (fgIsFinal ? "FINAL RESULT" : "NEXT MATCHUP"); style: label; color: muted }
 
           Box {
             fill: width
@@ -1519,10 +1519,10 @@ widget "dawgwatch" {
                 fill: width
                 align: center
                 Text {
-                  text: fgIsLive ? "● LIVE IN PROGRESS" : (fgIsFinal ? "FINAL SCORE" : "WEEK ${featuredGame.week.number ?? ''} MATCHUP")
+                  text: fgIsLive ? "● LIVE" : (fgIsFinal ? "FINAL SCORE" : "WEEK ${featuredGame.week.number ?? ''} MATCHUP")
                   style: small
                   bold: true
-                  color: fgIsLive ? accentColor : secondaryColor
+                  color: fgIsLive ? red : secondaryColor
                 }
                 Spacer { weight: 1 }
                 if fgIsFinal {
@@ -1785,22 +1785,11 @@ widget "dawgwatch" {
                       fill: width
                       align: center
                       gap: 6
-                      if hasLiveProb {
-                        Text {
-                          text: "● LIVE"
-                          style: label
-                          bold: true
-                          color: red
-                          padding: [4, 1]
-                          radius: 3 * corners
-                          background: alpha(red, 0.2)
-                        }
-                      }
                       Text {
                         text: hasLiveProb ? "ESPN Win Probability" : (fgIsFinal ? "ESPN Pregame Win Probability" : "ESPN Matchup Predictor")
                         style: small
                         bold: true
-                        color: hasLiveProb ? red : foreground
+                        color: foreground
                       }
                       Spacer { weight: 1 }
                       Text { text: "ESPN Analytics"; style: label; color: muted }
@@ -1863,22 +1852,11 @@ widget "dawgwatch" {
                       fill: width
                       align: center
                       gap: 6
-                      if hasLiveOdds {
-                        Text {
-                          text: "● LIVE"
-                          style: label
-                          bold: true
-                          color: red
-                          padding: [4, 1]
-                          radius: 3 * corners
-                          background: alpha(red, 0.2)
-                        }
-                      }
                       Text {
                         text: hasLiveOdds ? "Live Betting Lines" : (fgIsLive ? "Closing Lines (Live Paused)" : (fgIsFinal ? "Closing Pregame Lines" : "Game Lines"))
                         style: small
                         bold: true
-                        color: hasLiveOdds ? red : foreground
+                        color: foreground
                       }
                       Spacer { weight: 1 }
                       Text {
