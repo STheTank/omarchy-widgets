@@ -1,9 +1,9 @@
-// DawgWatch: generated from the TeamWatch engine.
-// Edits made here by hand may be overwritten by the next generated version.
+// DawgWatch: generated from TeamWatch (teamwatch/teams/dawgwatch.json).
+// See teamwatch/AGENTS.md before editing (data/config vs core UI code).
 widget "dawgwatch" {
   meta {
     description: "Washington Huskies football dashboard: live score, live betting odds, ESPN win probability, stats, schedule, Big Ten standings, and team news"
-    version: "1.4"
+    version: "1.5"
     license: "MIT"
     category: "sport"
     owl: 19
@@ -19,7 +19,6 @@ widget "dawgwatch" {
   source schedule = http("https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams/264/schedule") every 1h json timeout 20s
   source standings = http("https://site.api.espn.com/apis/v2/sports/football/college-football/standings?group=5") every 1h json timeout 20s
   source teamStats = http("https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams/264/statistics") every 1h json timeout 20s status
-  // === SECTION 1: TEAM CONFIG — NEWS SOURCES (SAFE TO EDIT) ===
   source newsFeed = http("https://site.api.espn.com/apis/site/v2/sports/football/college-football/news?team=264") every 1h json timeout 20s
   source uwNews = http("https://gohuskies.com/api/v2/stories?sportId=3") every 1h json timeout 20s
   source foxRss = http("https://api.foxsports.com/v2/content/optimized-rss?partnerKey=MB0Wehpmuj2lUhuRhQaafhBjAJqaPU244mlTDK1i&size=15&tags=washington-huskies") every 1h timeout 20s status
@@ -30,7 +29,7 @@ widget "dawgwatch" {
   state newsFilter = "all"
   state lastLiveProb = null
 
-  // === SECTION 1: TEAM CONFIG — THEME PALETTE (SAFE TO EDIT) ===
+  // Team theme palette
   let primaryColor    = #4B2E83
   let secondaryColor  = #B7A57A
   let accentColor     = #9668F0
@@ -43,7 +42,6 @@ widget "dawgwatch" {
   let highlightBg     = alpha(primaryColor, 0.30)
   let barFillColor    = secondaryColor
   let liveColor       = accentColor
-  // === SECTION 2: CORE ENGINE (DO NOT EDIT FOR DATA/THEME CHANGES) ===
 
   let teamInfo = schedule.team ?? {}
   let recordStr = teamInfo.recordSummary ?? "–"
@@ -61,7 +59,7 @@ widget "dawgwatch" {
   let nextSchedTs = parseTime(nextSchedGame.date)
   let lastSchedTs = parseTime(lastGame.date)
   let isGameWindow = len(liveSchedGames) > 0 || (nextSchedTs != null && now >= nextSchedTs - 900 && now <= nextSchedTs + 18000) || (lastSchedTs != null && now >= lastSchedTs && now <= lastSchedTs + 18000)
-  source scoreboardLive = http(isGameWindow ? "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=5" : null) every 1m json timeout 20s
+  source scoreboardLive = http(isGameWindow ? "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=5" : null) every 15s json timeout 20s
   source scoreboardIdle = http(!isGameWindow ? "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=5" : null) every 30m json timeout 20s
   let scoreboard = (isGameWindow ? scoreboardLive : scoreboardIdle) ?? scoreboardLive ?? scoreboardIdle
 
@@ -186,11 +184,16 @@ widget "dawgwatch" {
   let fgSit = fgComp.situation
   let fgDownDist = fgSit != null ? (fgSit.downDistanceText ?? fgSit.shortDownDistanceText ?? '') : ''
   let fgIsRedZone = fgSit != null && fgSit.isRedZone == true
+  let fgPossId = fgSit != null && fgSit.possession != null ? str(fgSit.possession) : ""
+  let awayHasBall = fgIsLive && fgPossId != "" && fgPossId == str(fgAway.team.id ?? "")
+  let homeHasBall = fgIsLive && fgPossId != "" && fgPossId == str(fgHome.team.id ?? "")
+  let possTeamAbbr = awayHasBall ? (fgAway.team.abbreviation ?? "") : (homeHasBall ? (fgHome.team.abbreviation ?? "") : "")
+  let teamHasBall = fgIsLive && (fgPossId == "264")
 
   // Live & pregame betting odds + ESPN win probability
   let fgId = featuredGame.id != null ? str(featuredGame.id) : ""
   let espnCore = "https://sports.core.api.espn.com/v2/sports/football/leagues/college-football"
-  source liveOdds = http(fgIsLive && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/odds" : null) every 30s json timeout 15s status
+  source liveOdds = http(fgIsLive && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/odds" : null) every 20s json timeout 15s status
   source preOdds = http(!fgIsLive && fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/odds" : null) every 1h json timeout 15s status
   source gamePredictor = http(fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/predictor" : null) every 1h json timeout 15s status
 
@@ -291,19 +294,19 @@ widget "dawgwatch" {
     ts: parseTime(a.published)
   }))
   let newsItems_1 = (uwNews.items ?? []).map(st => ({
-    id: "uw-${st.contentId}",
+    id: "uwNews-${st.contentId ?? st.id ?? st.contentTitle}",
     src: "GoHuskies",
-    title: replace(trim(st.contentTitle ?? ""), "&amp;", "&"),
-    desc: st.teaser ?? "",
-    link: startsWith(st.contentUrl ?? "", "http") ? st.contentUrl : "https://gohuskies.com${st.contentUrl ?? ''}",
-    ts: parseTime(st.contentDate, null, "America/Los_Angeles")
+    title: replace(trim(st.contentTitle ?? st.title ?? ""), "&amp;", "&"),
+    desc: st.teaser ?? st.summary ?? "",
+    link: startsWith(st.contentUrl ?? st.slug ?? "", "http") ? (st.contentUrl ?? st.slug) : "https://gohuskies.com${st.contentUrl ?? st.slug ?? ''}",
+    ts: parseTime(st.contentDate ?? st.published, null, "America/Los_Angeles")
   }))
   let newsItems_2 = take(matchAll((foxRss != null && foxRss.ok ? foxRss.out : "") ?? "", "<item>[\\s\\S]*?<title>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</title>[\\s\\S]*?<link>([^<]+)</link>[\\s\\S]*?<pubDate>([^<]+)</pubDate>(?:(?!</item>)[\\s\\S])*?<category>(?:<!\\[CDATA\\[)?([^<\\]]+)")
     .filter(m => trim(m[3]) == "college-football")
     .map(m => ({
       id: "foxRss-${trim(m[1])}",
       src: "FOX Sports",
-      title: replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""),
+      title: replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#038;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""), "&#8217;", "'"), "&#8216;", "'"), "&#8220;", "\""), "&#8221;", "\""), "&#8211;", "-"), "&#8212;", "-"),
       desc: "",
       link: trim(m[1]),
       ts: parseTime(trim(m[2]))
@@ -312,7 +315,7 @@ widget "dawgwatch" {
     .map(m => ({
       id: "b1gRss-${trim(m[1])}",
       src: "Big Ten",
-      title: replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""),
+      title: replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#038;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""), "&#8217;", "'"), "&#8216;", "'"), "&#8220;", "\""), "&#8221;", "\""), "&#8211;", "-"), "&#8212;", "-"),
       desc: "",
       link: trim(m[1]),
       ts: parseTime(trim(m[2]))
@@ -402,6 +405,33 @@ widget "dawgwatch" {
   }
 
   // ── Shared UI Components (from teamwatch/engine/ui_shared.owl.tmpl) ──
+  component NewsFilterBar(padY = 3, chipRadius = 6) {
+    Row {
+      fill: width
+      gap: 4
+      for f in newsSources key f.id {
+        let active = newsFilter == f.id
+        Box {
+          weight: f.w
+          padding: [padY, 4]
+          radius: chipRadius * corners
+          background: active ? tabActiveBg : alpha(surface, 0.4)
+          border: 1
+          borderColor: active ? tabActiveBorder : border
+          onTap: { haptic(); newsFilter = f.id }
+          Text {
+            text: f.label
+            style: label
+            bold: active
+            color: active ? tabActiveText : muted
+            align: center
+            maxLines: 1
+          }
+        }
+      }
+    }
+  }
+
   component WinnerAura(w, h, col) {
     Canvas {
       width: w
@@ -571,11 +601,15 @@ widget "dawgwatch" {
             }
             Box {
               opacity: fgHasWinner && !awayIsWinner ? 0.82 : 1
+              padding: awayHasBall ? 2 : 0
+              radius: 99
+              border: awayHasBall ? 2 : 0
+              borderColor: teamHasBall ? accentColor : orange
               TeamLogo { id: fgAway.team.id; px: awayLogoPx; plate: !awayIsWinner }
             }
           }
           Text {
-            text: fgAwayRank != null ? "#${fgAwayRank} ${fgAwayAbbr}" : fgAwayAbbr
+            text: (awayHasBall ? "🏈 " : "") + (fgAwayRank != null ? "#${fgAwayRank} ${fgAwayAbbr}" : fgAwayAbbr)
             bold: true
             style: small
             color: fgIsFinal && !fgAway.winner ? muted : foreground
@@ -642,11 +676,15 @@ widget "dawgwatch" {
             }
             Box {
               opacity: fgHasWinner && !homeIsWinner ? 0.82 : 1
+              padding: homeHasBall ? 2 : 0
+              radius: 99
+              border: homeHasBall ? 2 : 0
+              borderColor: teamHasBall ? accentColor : orange
               TeamLogo { id: fgHome.team.id; px: homeLogoPx; plate: !homeIsWinner }
             }
           }
           Text {
-            text: fgHomeRank != null ? "#${fgHomeRank} ${fgHomeAbbr}" : fgHomeAbbr
+            text: (fgHomeRank != null ? "#${fgHomeRank} ${fgHomeAbbr}" : fgHomeAbbr) + (homeHasBall ? " 🏈" : "")
             bold: true
             style: small
             color: fgIsFinal && !fgHome.winner ? muted : foreground
@@ -658,12 +696,22 @@ widget "dawgwatch" {
         }
       }
 
-      // Live down & distance
+      // Live down & distance (aligned under the possessing team)
       if fgIsLive && fgDownDist != "" {
         Row {
+          fill: width
           align: center
-          gap: 6
-          Text { text: "🏈 ${fgDownDist}"; style: small; bold: true; color: accentColor }
+          gap: 5
+          if homeHasBall {
+            Spacer { weight: 1 }
+          }
+          Text {
+            text: "🏈 ${fgDownDist}"
+            style: small
+            bold: true
+            color: teamHasBall ? accentColor : orange
+            maxLines: 1
+          }
           if fgIsRedZone {
             Text {
               text: "RED ZONE"
@@ -674,6 +722,9 @@ widget "dawgwatch" {
               radius: 3
               background: alpha(red, 0.2)
             }
+          }
+          if awayHasBall {
+            Spacer { weight: 1 }
           }
         }
       }
@@ -886,7 +937,7 @@ widget "dawgwatch" {
     }
   }
 
-  fps: fgHasWinner && tab == "score" ? (modes.saver ? 5 : 15) : 1
+  fps: fgHasWinner && showRecentFinal && tab == "score" ? (modes.saver ? 5 : 15) : 1
   onTap: { haptic(); screen() }
 
   Column {
@@ -1223,30 +1274,7 @@ widget "dawgwatch" {
         Column {
           gap: 4
           fill: width
-          Row {
-            fill: width
-            gap: 4
-            for f in newsSources key f.id {
-              let active = newsFilter == f.id
-              Box {
-                weight: 1
-                padding: [3, 4]
-                radius: 6 * corners
-                background: active ? tabActiveBg : alpha(surface, 0.4)
-                border: 1
-                borderColor: active ? accentColor : border
-                onTap: { haptic(); newsFilter = f.id }
-                Text {
-                  text: f.label
-                  style: label
-                  bold: active
-                  color: active ? accentColor : muted
-                  align: center
-                  maxLines: 1
-                }
-              }
-            }
-          }
+          NewsFilterBar { padY: 3; chipRadius: 6 }
 
           if len(articles) == 0 {
             Text { text: "Loading Huskies news…"; style: small; color: muted; align: center }
@@ -1550,11 +1578,15 @@ widget "dawgwatch" {
                     }
                     Box {
                       opacity: fgHasWinner && !awayIsWinner ? 0.82 : 1
+                      padding: awayHasBall ? 3 : 0
+                      radius: 99
+                      border: awayHasBall ? 2 : 0
+                      borderColor: teamHasBall ? accentColor : orange
                       TeamLogo { id: fgAway.team.id; px: screenAwayLogoPx; plate: !awayIsWinner }
                     }
                   }
                   Text {
-                    text: fgAwayRank != null ? "#${fgAwayRank} ${fgAwayName}" : fgAwayName
+                    text: (awayHasBall ? "🏈 " : "") + (fgAwayRank != null ? "#${fgAwayRank} ${fgAwayName}" : fgAwayName)
                     fontSize: 13
                     bold: true
                     color: fgHasWinner && !fgAway.winner ? muted : foreground
@@ -1604,16 +1636,6 @@ widget "dawgwatch" {
                       bold: true
                       align: center
                     }
-                    if fgDownDist != "" {
-                      Row {
-                        align: center
-                        gap: 4
-                        Text { text: "🏈 ${fgDownDist}"; style: small; bold: true; color: accentColor }
-                        if fgIsRedZone {
-                          Text { text: "RED ZONE"; style: label; bold: true; color: red }
-                        }
-                      }
-                    }
                   }
                 }
 
@@ -1635,11 +1657,15 @@ widget "dawgwatch" {
                     }
                     Box {
                       opacity: fgHasWinner && !homeIsWinner ? 0.82 : 1
+                      padding: homeHasBall ? 3 : 0
+                      radius: 99
+                      border: homeHasBall ? 2 : 0
+                      borderColor: teamHasBall ? accentColor : orange
                       TeamLogo { id: fgHome.team.id; px: screenHomeLogoPx; plate: !homeIsWinner }
                     }
                   }
                   Text {
-                    text: fgHomeRank != null ? "#${fgHomeRank} ${fgHomeName}" : fgHomeName
+                    text: (fgHomeRank != null ? "#${fgHomeRank} ${fgHomeName}" : fgHomeName) + (homeHasBall ? " 🏈" : "")
                     fontSize: 13
                     bold: true
                     color: fgHasWinner && !fgHome.winner ? muted : foreground
@@ -1651,6 +1677,47 @@ widget "dawgwatch" {
                     style: small
                     color: muted
                     align: center
+                  }
+                }
+              }
+
+              // Live down & distance (full width, aligned under the possessing team)
+              if fgIsLive && fgDownDist != "" {
+                Box {
+                  fill: width
+                  padding: [10, 6]
+                  radius: 6 * corners
+                  background: teamHasBall ? highlightBg : alpha(orange, 0.14)
+                  border: 1
+                  borderColor: teamHasBall ? accentColor : alpha(orange, 0.5)
+                  Row {
+                    fill: width
+                    align: center
+                    gap: 6
+                    if homeHasBall {
+                      Spacer { weight: 1 }
+                    }
+                    Text {
+                      text: "🏈 ${fgDownDist}"
+                      style: small
+                      bold: true
+                      color: teamHasBall ? accentColor : orange
+                      maxLines: 1
+                    }
+                    if fgIsRedZone {
+                      Text {
+                        text: "RED ZONE"
+                        style: label
+                        bold: true
+                        color: red
+                        padding: [5, 1]
+                        radius: 4 * corners
+                        background: alpha(red, 0.2)
+                      }
+                    }
+                    if awayHasBall {
+                      Spacer { weight: 1 }
+                    }
                   }
                 }
               }
@@ -2203,30 +2270,7 @@ widget "dawgwatch" {
 
           Text { text: "LATEST WASHINGTON HUSKIES NEWS"; style: label; color: muted }
 
-          Row {
-            fill: width
-            gap: 6
-            for f in newsSources key f.id {
-              let active = newsFilter == f.id
-              Box {
-                weight: 1
-                padding: [4, 6]
-                radius: 8 * corners
-                background: active ? tabActiveBg : alpha(surface, 0.4)
-                border: 1
-                borderColor: active ? accentColor : border
-                onTap: { haptic(); newsFilter = f.id }
-                Text {
-                  text: f.label
-                  style: label
-                  bold: active
-                  color: active ? accentColor : muted
-                  align: center
-                  maxLines: 1
-                }
-              }
-            }
-          }
+          NewsFilterBar { padY: 5; chipRadius: 8 }
 
           if len(articles) == 0 {
             Text { text: "Fetching Huskies football news…"; style: small; color: muted }
