@@ -1,27 +1,5 @@
-// ============================================================================
-// AGENT EDITING GUIDE (READ FIRST BEFORE MAKING ANY EDITS)
-// ============================================================================
-// Widget: TrojanWatch (generated from TeamWatch unified engine)
-// Source config (if present locally): teamwatch/teams/trojanwatch.json
-// Full local guide (if present): teamwatch/AGENTS.md
-//
-// MANDATORY FIRST STEP:
-// Before modifying any code, ASK THE USER:
-//   "Do you want to change team data/configuration (colors, team/league IDs,
-//    score source, news feeds or number of sources, polling intervals) OR
-//    modify the core UI/engine code?"
-//
-// - IF CHANGING DATA / CONFIG ONLY:
-//   1. If `teamwatch/teams/trojanwatch.json` exists locally, edit ONLY that JSON
-//      file and run: `python3 teamwatch/build.py --all --check`
-//   2. If editing this standalone .owl file on another device, edit ONLY
-//      SECTION 1 (TEAM CONFIG) below: theme colors, source URLs, polling
-//      intervals, or news feeds. Do NOT rewrite SECTION 2 (CORE ENGINE).
-//
-// - CURRENT CONFIG SUMMARY:
-//   Provider: maxpreps | News feeds (3): Jenks News, OSSAA 6A-I, Tulsa World
-//   Theme: primary=#681A3A, secondary=#FFFFFF, accent=#681A3A
-// ============================================================================
+// TrojanWatch: generated from TeamWatch (teamwatch/teams/trojanwatch.json).
+// See teamwatch/AGENTS.md before editing (data/config vs core UI code).
 widget "trojanwatch" {
   meta {
     description: "Jenks Trojans varsity football dashboard: live scores, playoff and district tracker, MaxPreps ratings, stats, standings, schedule, and local news"
@@ -42,7 +20,6 @@ widget "trojanwatch" {
   source standHtml = http("https://www.maxpreps.com/ok/jenks/jenks-trojans/football/standings/", {Accept: "text/html"}) every 1h timeout 20s status
   source ranksHtml = http("https://www.maxpreps.com/ok/football/rankings/1/", {Accept: "text/html"}) every 1h timeout 20s status
   source statsHtml = http("https://www.maxpreps.com/ok/jenks/jenks-trojans/football/stats/", {Accept: "text/html"}) every 1h timeout 20s status
-  // === SECTION 1: TEAM CONFIG — NEWS SOURCES (SAFE TO EDIT) ===
   source gnewsJenks = http("https://news.google.com/rss/search?q=%22Jenks+Trojans%22+football&hl=en-US&gl=US&ceid=US:en") every 1h timeout 20s status
   source gnewsOk6a = http("https://news.google.com/rss/search?q=%22Jenks%22+%226A-I%22+OR+%22OSSAA%22+football&hl=en-US&gl=US&ceid=US:en") every 1h timeout 20s status
   source tulsaWorld = http("https://tulsaworld.com/search/?f=rss&t=article&c=sports/high-school&l=25&s=start_time&sd=desc") every 1h timeout 20s status
@@ -52,7 +29,7 @@ widget "trojanwatch" {
   state newsFilter = "all"
   state statsFilter = "all"
 
-  // === SECTION 1: TEAM CONFIG — THEME PALETTE (SAFE TO EDIT) ===
+  // Team theme palette
   let primaryColor    = #681A3A
   let secondaryColor  = #FFFFFF
   let accentColor     = #681A3A
@@ -65,7 +42,6 @@ widget "trojanwatch" {
   let highlightBg     = alpha(primaryColor, 0.30)
   let barFillColor    = accentColor
   let liveColor       = accentColor
-  // === SECTION 2: CORE ENGINE (DO NOT EDIT FOR DATA/THEME CHANGES) ===
 
   let jenksId = "4cf688f9-83e5-4f16-9af7-eadebbff8a83"
 
@@ -75,7 +51,7 @@ widget "trojanwatch" {
   let schedIdleJson = schedIdleMatch != null && len(schedIdleMatch) > 0 ? parseJson(schedIdleMatch[0]) : null
   let schedIdleContests = flatten(schedIdleJson.props.pageProps.contests ?? [])
   let isGameWindow = any(schedIdleContests, c => c.state == 1 || (parseTime(c.date) != null && now >= parseTime(c.date) - 900 && now <= parseTime(c.date) + 18000))
-  source schedLive = http(isGameWindow ? "https://www.maxpreps.com/ok/jenks/jenks-trojans/football/schedule/" : null, {Accept: "text/html"}) every 3m timeout 20s status
+  source schedLive = http(isGameWindow ? "https://www.maxpreps.com/ok/jenks/jenks-trojans/football/schedule/" : null, {Accept: "text/html"}) every 1m timeout 20s status
   let schedHtml = isGameWindow && schedLive != null && schedLive.ok ? schedLive : schedIdle
   let schedRaw = (schedHtml != null && schedHtml.ok ? schedHtml.out : "") ?? ""
   let schedMatch = match(schedRaw, '<script[^>]*id="__NEXT_DATA__"[^>]*>([\\s\\S]*?)</script>')
@@ -263,7 +239,7 @@ widget "trojanwatch" {
     .map(m => ({
       id: "gnewsJenks-${trim(m[1])}",
       src: "Jenks News",
-      title: replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""),
+      title: replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#038;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""), "&#8217;", "'"), "&#8216;", "'"), "&#8220;", "\""), "&#8221;", "\""), "&#8211;", "-"), "&#8212;", "-"),
       desc: "",
       link: trim(m[1]),
       ts: parseTime(trim(m[2]))
@@ -272,7 +248,7 @@ widget "trojanwatch" {
     .map(m => ({
       id: "gnewsOk6a-${trim(m[1])}",
       src: "OSSAA 6A-I",
-      title: replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""),
+      title: replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#038;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""), "&#8217;", "'"), "&#8216;", "'"), "&#8220;", "\""), "&#8221;", "\""), "&#8211;", "-"), "&#8212;", "-"),
       desc: "",
       link: trim(m[1]),
       ts: parseTime(trim(m[2]))
@@ -281,7 +257,7 @@ widget "trojanwatch" {
     .map(m => ({
       id: "tulsaWorld-${trim(m[1])}",
       src: "Tulsa World",
-      title: replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""),
+      title: replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(trim(m[0]), "&amp;", "&"), "&#038;", "&"), "&#39;", "'"), "&apos;", "'"), "&quot;", "\""), "&#8217;", "'"), "&#8216;", "'"), "&#8220;", "\""), "&#8221;", "\""), "&#8211;", "-"), "&#8212;", "-"),
       desc: "",
       link: trim(m[1]),
       ts: parseTime(trim(m[2]))
@@ -854,7 +830,7 @@ widget "trojanwatch" {
     }
   }
 
-  fps: fgHasWinner && tab == "score" ? (modes.saver ? 15 : 30) : 1
+  fps: fgHasWinner && showRecentFinal && tab == "score" ? (modes.saver ? 5 : 15) : 1
   onTap: { haptic(); screen() }
 
   Column {
