@@ -596,10 +596,6 @@ widget "hawkwatch" {
             }
             Box {
               opacity: fgHasWinner && !awayIsWinner ? 0.82 : 1
-              padding: awayHasBall ? 2 : 0
-              radius: 99
-              border: awayHasBall ? 2 : 0
-              borderColor: teamHasBall ? accentColor : orange
               TeamLogo { abbr: fgAway.team.abbreviation; px: awayLogoPx; plate: !awayIsWinner }
             }
           }
@@ -671,10 +667,6 @@ widget "hawkwatch" {
             }
             Box {
               opacity: fgHasWinner && !homeIsWinner ? 0.82 : 1
-              padding: homeHasBall ? 2 : 0
-              radius: 99
-              border: homeHasBall ? 2 : 0
-              borderColor: teamHasBall ? accentColor : orange
               TeamLogo { abbr: fgHome.team.abbreviation; px: homeLogoPx; plate: !homeIsWinner }
             }
           }
@@ -1572,10 +1564,6 @@ widget "hawkwatch" {
                     }
                     Box {
                       opacity: fgHasWinner && !awayIsWinner ? 0.82 : 1
-                      padding: awayHasBall ? 3 : 0
-                      radius: 99
-                      border: awayHasBall ? 2 : 0
-                      borderColor: teamHasBall ? accentColor : orange
                       TeamLogo { abbr: fgAway.team.abbreviation; px: screenAwayLogoPx; plate: !awayIsWinner }
                     }
                   }
@@ -1651,10 +1639,6 @@ widget "hawkwatch" {
                     }
                     Box {
                       opacity: fgHasWinner && !homeIsWinner ? 0.82 : 1
-                      padding: homeHasBall ? 3 : 0
-                      radius: 99
-                      border: homeHasBall ? 2 : 0
-                      borderColor: teamHasBall ? accentColor : orange
                       TeamLogo { abbr: fgHome.team.abbreviation; px: screenHomeLogoPx; plate: !homeIsWinner }
                     }
                   }
