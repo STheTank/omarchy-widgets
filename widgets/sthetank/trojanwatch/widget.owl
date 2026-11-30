@@ -548,24 +548,25 @@ widget "trojanwatch" {
             Row {
               fill: width
               gap: 6
-              Spacer { weight: 1 }
               Box {
-                padding: [8, 2]
+                weight: 1
+                padding: [8, 4]
                 radius: 4 * corners
                 background: alpha(surface, 0.7)
                 border: 1
                 borderColor: border
                 onTap: { haptic(); confirmSkip = false }
-                Text { text: "Cancel"; style: label; color: muted }
+                Text { text: "Cancel"; style: label; color: muted; align: center }
               }
               Box {
-                padding: [8, 2]
+                weight: 1
+                padding: [8, 4]
                 radius: 4 * corners
                 background: alpha(orange, 0.25)
                 border: 1
                 borderColor: orange
                 onTap: { haptic(); skippedFinalId = recentFinalId; confirmSkip = false }
-                Text { text: "Skip"; style: label; bold: true; color: orange }
+                Text { text: "Skip"; style: label; bold: true; color: orange; align: center }
               }
             }
           }
