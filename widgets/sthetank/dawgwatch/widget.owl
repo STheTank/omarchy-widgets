@@ -3,7 +3,7 @@
 widget "dawgwatch" {
   meta {
     description: "Washington Huskies football dashboard: live score, live betting odds, ESPN win probability, stats, schedule, Big Ten standings, and team news"
-    version: "1.7"
+    version: "1.7.1"
     license: "MIT"
     category: "sport"
     owl: 19
@@ -203,7 +203,7 @@ widget "dawgwatch" {
   source gamePredictor = http(fgId != "" ? "${espnCore}/events/${enc(fgId)}/competitions/${enc(fgId)}/predictor" : null) every 1h json timeout 15s status
   source liveSummary = http(fgIsLive && fgId != "" ? "https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=${enc(fgId)}" : null) every 2m json timeout 20s status
   source finalSummary = http(fgIsFinal && fgId != "" ? "https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=${enc(fgId)}" : null) every 1h json timeout 20s status
-  let gameSummary = fgIsLive ? liveSummary : finalSummary
+  let gameSummary = fgIsLive ? liveSummary : (finalSummary ?? liveSummary)
   let gsTeamEntry = (gameSummary != null && gameSummary.ok ? gameSummary.out.leaders : []) .find(t => str(t.team.id ?? "") == "264")
   let gsLeaders = (gsTeamEntry.leaders ?? []).map(ld => ({
     cat: replace(ld.shortDisplayName ?? ld.displayName ?? "", " Yards", ""),
@@ -585,14 +585,18 @@ widget "dawgwatch" {
           maxLines: 1
         }
         if canSkipFinal {
-          Box {
+          Text {
+            text: "Next ▸"
+            style: label
+            bold: true
+            color: foreground
             padding: [5, 1]
             radius: 3 * corners
             background: alpha(surface, 0.7)
             border: 1
             borderColor: border
+            maxLines: 1
             onTap: { haptic(); confirmSkip = !confirmSkip }
-            Text { text: "Next ▸"; style: label; bold: true; color: foreground }
           }
         }
         if fgIsFinal {
@@ -638,24 +642,25 @@ widget "dawgwatch" {
             Row {
               fill: width
               gap: 6
-              Spacer { weight: 1 }
               Box {
-                padding: [8, 2]
+                weight: 1
+                padding: [8, 4]
                 radius: 4 * corners
                 background: alpha(surface, 0.7)
                 border: 1
                 borderColor: border
                 onTap: { haptic(); confirmSkip = false }
-                Text { text: "Cancel"; style: label; color: muted }
+                Text { text: "Cancel"; style: label; color: muted; align: center }
               }
               Box {
-                padding: [8, 2]
+                weight: 1
+                padding: [8, 4]
                 radius: 4 * corners
                 background: alpha(orange, 0.25)
                 border: 1
                 borderColor: orange
                 onTap: { haptic(); skippedFinalId = recentFinalId; confirmSkip = false }
-                Text { text: "Skip"; style: label; bold: true; color: orange }
+                Text { text: "Skip"; style: label; bold: true; color: orange; align: center }
               }
             }
           }
